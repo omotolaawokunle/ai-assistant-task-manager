@@ -47,8 +47,7 @@ class ConversationService
                 'content' => $fullResponseText,
             ]);
 
-            // Run extraction
-            $openTasks = $user->tasks()->where('status', '!=', 'done')->get()->toJson();
+            $openTasks = $this->buildOpenTasksForExtraction($user);
             app(TaskExtractionService::class)->extractAndProcess($user, $userMessage, $openTasks);
         };
 
@@ -67,6 +66,27 @@ class ConversationService
             'userMessage' => $userMessage,
             'stream' => $stream,
         ];
+    }
+
+    /**
+     * Build open tasks JSON for extraction: include project name so the agent can disambiguate tasks by project.
+     */
+    protected function buildOpenTasksForExtraction(User $user): string
+    {
+        $tasks = $user->tasks()
+            ->with('project')
+            ->where('status', '!=', 'done')
+            ->get();
+
+        $payload = $tasks->map(fn (Task $t) => [
+            'id' => $t->id,
+            'title' => $t->title,
+            'project' => $t->project?->name,
+            'project_id' => $t->project_id,
+            'status' => $t->status,
+        ])->values()->all();
+
+        return json_encode($payload);
     }
 
     /**
@@ -156,6 +176,7 @@ class ConversationService
 
         $tasks = Task::query()
             ->where('user_id', $user->id)
+            ->with('project')
             ->whereNotNull('embedding')
             ->whereVectorSimilarTo('embedding', $queryEmbedding, minSimilarity: 0.2)
             ->limit(10)
@@ -167,7 +188,8 @@ class ConversationService
 
         $context = '';
         foreach ($tasks as $task) {
-            $context .= "- [ID: {$task->id} | Status: {$task->status}] {$task->title}\n";
+            $proj = $task->project ? " | Project: {$task->project->name}" : '';
+            $context .= "- [ID: {$task->id} | Status: {$task->status}]{$proj} {$task->title}\n";
             if ($task->description) {
                 $context .= "  Desc: {$task->description}\n";
             }
