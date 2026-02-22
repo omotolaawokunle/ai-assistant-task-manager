@@ -13,6 +13,7 @@ class Task extends Model
         'title',
         'description',
         'status',
+        'starts_at',
         'source_message_id',
         'completed_at',
     ];
@@ -20,6 +21,7 @@ class Task extends Model
     protected function casts(): array
     {
         return [
+            'starts_at' => 'date',
             'completed_at' => 'datetime',
             'embedding' => 'array',
         ];
