@@ -12,6 +12,8 @@ class TaskUpdate extends Model
         'previous_status',
         'new_status',
         'note',
+        'root_cause',
+        'resolution_summary',
     ];
 
     const UPDATED_AT = null;

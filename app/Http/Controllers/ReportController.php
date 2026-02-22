@@ -4,9 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Report;
 use App\Services\ReportService;
-use Illuminate\Http\Request;
-use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\Request;
 
 class ReportController extends Controller
 {
@@ -22,6 +21,7 @@ class ReportController extends Controller
     public function show(Report $report)
     {
         $this->authorize('view', $report);
+
         return response()->json($report);
     }
 
@@ -33,7 +33,13 @@ class ReportController extends Controller
         ]);
 
         $user = $request->user();
-        
+        if (! empty($validated['task_id'])) {
+            $task = \App\Models\Task::where('user_id', $user->id)->find($validated['task_id']);
+            if ($task === null) {
+                abort(403, 'Task does not belong to you.');
+            }
+        }
+
         if ($validated['type'] === 'weekly') {
             $start = now()->startOfWeek();
             $end = now()->endOfWeek();
@@ -47,10 +53,10 @@ class ReportController extends Controller
         }
 
         $report = $reportService->requestReport(
-            $user, 
-            $validated['type'], 
-            $start, 
-            $end, 
+            $user,
+            $validated['type'],
+            $start,
+            $end,
             $validated['task_id'] ?? null
         );
 

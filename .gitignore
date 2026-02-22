@@ -21,6 +21,7 @@ Homestead.yaml
 npm-debug.log
 yarn-error.log
 /auth.json
+/.git-credentials
 /.fleet
 /.idea
 /.nova
@@ -30,3 +31,4 @@ yarn-error.log
 /.cursor
 /PRD.md
 /guide.md
+/auth.json

@@ -9,6 +9,7 @@ class Task extends Model
     protected $fillable = [
         'user_id',
         'project_id',
+        'parent_task_id',
         'title',
         'description',
         'status',
@@ -32,6 +33,16 @@ class Task extends Model
     public function project()
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function parentTask()
+    {
+        return $this->belongsTo(Task::class, 'parent_task_id');
+    }
+
+    public function subtasks()
+    {
+        return $this->hasMany(Task::class, 'parent_task_id');
     }
 
     public function sourceMessage()

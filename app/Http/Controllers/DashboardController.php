@@ -12,17 +12,17 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $period = $request->input('period', 'week'); // week, month, all
-        
-        $query = Task::where('user_id', $user->id);
-        
+
+        $query = Task::where('user_id', $user->id)->whereNull('parent_task_id');
+
         if ($period === 'week') {
             $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]);
         } elseif ($period === 'month') {
             $query->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]);
         }
-        
+
         $tasks = $query->with(['project', 'tags'])->orderBy('created_at', 'desc')->get();
-        
+
         $stats = [
             'total' => $tasks->count(),
             'completed' => $tasks->where('status', 'done')->count(),
@@ -32,7 +32,7 @@ class DashboardController extends Controller
         return Inertia::render('Dashboard', [
             'tasks' => $tasks,
             'stats' => $stats,
-            'period' => $period
+            'period' => $period,
         ]);
     }
 }

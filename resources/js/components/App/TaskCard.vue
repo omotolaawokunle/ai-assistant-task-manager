@@ -1,5 +1,8 @@
 <template>
-    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 hover:shadow-md transition-shadow">
+    <Link
+        :href="`/tasks/${task.id}`"
+        class="block bg-white rounded-xl border border-gray-100 shadow-sm p-4 hover:shadow-md transition-shadow"
+    >
         <div class="flex items-start justify-between gap-4">
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 mb-1">
@@ -34,12 +37,13 @@
                 </div>
             </div>
         </div>
-    </div>
+    </Link>
 </template>
 
 <script setup>
 import { formatDistanceToNow } from 'date-fns';
 import { computed } from 'vue';
+import { Link } from '@inertiajs/vue3';
 import StatusBadge from './StatusBadge.vue';
 
 const props = defineProps({
