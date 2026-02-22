@@ -34,7 +34,7 @@ class TaskExtractionService
 
         $response = (new TaskExtractionAgent)->prompt($context);
 
-        $data = $response->toArray();
+        $data = $this->extractResponseData($response);
         $items = $data['tasks'] ?? [];
 
         if (empty($items) && ! empty($data['action']) && ($data['action'] ?? '') !== 'none') {
@@ -63,7 +63,30 @@ class TaskExtractionService
     }
 
     /**
-     * Normalize a single extraction item (ensure arrays and strings).
+     * Get extraction data from agent response (structured or plain JSON text).
+     *
+     * @return array{tasks?: array<int, mixed>, action?: string}
+     */
+    protected function extractResponseData(mixed $response): array
+    {
+        if (method_exists($response, 'toArray')) {
+            $data = $response->toArray();
+            if (isset($data['tasks']) || isset($data['action'])) {
+                return $data;
+            }
+        }
+
+        $text = method_exists($response, 'text') ? $response->text : (string) $response;
+        $decoded = json_decode($text, true);
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+
+        return [];
+    }
+
+    /**
+     * Normalize a single extraction item (ensure arrays, strings, and allowed status).
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -74,8 +97,33 @@ class TaskExtractionService
         if (! is_array($tags)) {
             $tags = $tags !== null && $tags !== '' ? [(string) $tags] : [];
         }
+        $status = $this->normalizeStatus($data['status'] ?? null);
 
-        return array_merge($data, ['tags' => $tags]);
+        return array_merge($data, ['tags' => $tags, 'status' => $status]);
+    }
+
+    /**
+     * Map AI-returned status to allowed DB values: pending, in_progress, done.
+     */
+    protected function normalizeStatus(mixed $status): string
+    {
+        $allowed = ['pending', 'in_progress', 'done'];
+        $s = $status !== null && $status !== '' ? strtolower((string) $status) : 'pending';
+        if (in_array($s, $allowed, true)) {
+            return $s;
+        }
+        $map = [
+            'todo' => 'pending',
+            'not started' => 'pending',
+            'not_started' => 'pending',
+            'open' => 'pending',
+            'in progress' => 'in_progress',
+            'completed' => 'done',
+            'finished' => 'done',
+            'closed' => 'done',
+        ];
+
+        return $map[$s] ?? 'pending';
     }
 
     /**
