@@ -1,36 +1,41 @@
 <template>
     <Link
         :href="`/tasks/${task.id}`"
-        class="block bg-white rounded-xl border border-gray-100 shadow-sm p-4 hover:shadow-md transition-shadow"
+        class="block rounded-xl border border-border bg-card p-4 shadow-sm transition-shadow duration-[var(--duration-normal)] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer"
     >
         <div class="flex items-start justify-between gap-4">
-            <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2 mb-1">
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
                     <StatusBadge :status="task.status" />
-                    <span 
-                        v-if="task.project" 
-                        class="text-xs font-medium text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full truncate"
+                    <span
+                        v-if="task.project"
+                        class="text-xs font-medium text-accent-foreground bg-accent px-2 py-0.5 rounded-full truncate"
                     >
                         {{ task.project.name }}
                     </span>
-                    <span class="text-xs text-gray-400 ml-auto whitespace-nowrap">
+                    <span class="text-xs text-muted-foreground ml-auto whitespace-nowrap shrink-0">
                         {{ formattedDate }}
                     </span>
                 </div>
-                
-                <h3 :class="['text-sm font-semibold truncate', task.status === 'done' ? 'line-through text-gray-400' : 'text-gray-900']">
+
+                <h3
+                    :class="[
+                        'text-sm font-semibold truncate',
+                        task.status === 'done' ? 'line-through text-muted-foreground' : 'text-foreground'
+                    ]"
+                >
                     {{ task.title }}
                 </h3>
-                
-                <p v-if="task.description" class="text-sm text-gray-500 mt-1 line-clamp-2">
+
+                <p v-if="task.description" class="mt-1 text-sm text-muted-foreground line-clamp-2">
                     {{ task.description }}
                 </p>
 
-                <div v-if="task.tags?.length" class="flex flex-wrap gap-1 mt-3">
-                    <span 
-                        v-for="tag in task.tags" 
+                <div v-if="task.tags?.length" class="mt-3 flex flex-wrap gap-1">
+                    <span
+                        v-for="tag in task.tags"
                         :key="tag.id"
-                        class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600"
+                        class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-muted text-muted-foreground"
                     >
                         #{{ tag.name }}
                     </span>

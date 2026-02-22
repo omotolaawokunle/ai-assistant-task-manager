@@ -1,24 +1,37 @@
 <template>
     <div :class="['flex w-full mb-4', isUser ? 'justify-end' : 'justify-start']">
-        <div 
-            :class="[
-                'max-w-[80%] rounded-2xl px-4 py-2 text-sm shadow-sm',
-                isUser 
-                    ? 'bg-blue-600 text-white rounded-br-none' 
-                    : 'bg-white text-gray-800 border border-gray-100 rounded-bl-none'
-            ]"
-        >
-            <div 
-                v-if="!isUser" 
-                class="prose prose-sm prose-blue max-w-none"
-                v-html="parsedContent"
-            ></div>
-            <div v-else class="whitespace-pre-wrap">{{ content }}</div>
-            
-            <div 
-                :class="['text-[10px] mt-1 text-right', isUser ? 'text-blue-200' : 'text-gray-400']"
+        <div class="flex max-w-[85%] flex-col items-end gap-1 sm:max-w-[80%]">
+            <div
+                :class="[
+                    'rounded-2xl px-4 py-3 text-sm shadow-sm transition-shadow duration-(--duration-fast)',
+                    isUser
+                        ? 'bg-brand text-brand-foreground rounded-br-none'
+                        : 'w-full bg-card text-card-foreground border border-border rounded-bl-none'
+                ]"
             >
-                {{ timestamp }}
+                <div
+                    v-if="!isUser"
+                    class="message-prose prose prose-sm max-w-none prose-p:my-1 prose-ul:my-2 prose-li:my-0 prose-headings:text-foreground prose-p:text-card-foreground prose-a:text-brand prose-a:no-underline hover:prose-a:underline"
+                    v-html="parsedContent"
+                />
+                <div v-else class="whitespace-pre-wrap">{{ content }}</div>
+
+                <div
+                    :class="[
+                        'text-[10px] mt-1.5 text-right',
+                        isUser ? 'text-brand-foreground/80' : 'text-muted-foreground'
+                    ]"
+                >
+                    {{ timestamp }}
+                </div>
+            </div>
+            <div
+                v-if="!isUser && message.task_action"
+                class="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-accent-foreground"
+                role="status"
+            >
+                <span aria-hidden="true">✓</span>
+                <span>{{ taskActionLabel }}</span>
             </div>
         </div>
     </div>
@@ -39,6 +52,22 @@ const props = defineProps({
 
 const isUser = computed(() => props.message.role === 'user');
 const content = computed(() => props.message.content || '');
+
+const taskActionLabel = computed(() => {
+    const action = props.message.task_action;
+    if (!action) return '';
+    const title = action.task_title || 'Task';
+    switch (action.action) {
+        case 'create':
+            return `Task created: ${title}`;
+        case 'update':
+            return `Task updated: ${title}`;
+        case 'complete':
+            return `Task completed: ${title}`;
+        default:
+            return title;
+    }
+});
 
 const parsedContent = computed(() => {
     if (isUser.value) return content.value;

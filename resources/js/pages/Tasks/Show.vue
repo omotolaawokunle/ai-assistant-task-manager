@@ -2,7 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import StatusBadge from '@/Components/App/StatusBadge.vue';
 import { dashboard } from '@/routes';
-import { ArrowLeftIcon, DocumentTextIcon } from '@heroicons/vue/24/outline';
+import { ArrowLeftIcon, ClipboardDocumentIcon, DocumentTextIcon } from '@heroicons/vue/24/outline';
 import { Head, Link } from '@inertiajs/vue3';
 import { format } from 'date-fns';
 import { computed, ref } from 'vue';
@@ -19,6 +19,18 @@ const props = defineProps({
 const reportContent = ref(null);
 const reportLoading = ref(false);
 const reportError = ref(null);
+const copyFeedback = ref(false);
+
+async function copyReportToClipboard() {
+    if (!reportContent.value) return;
+    try {
+        await navigator.clipboard.writeText(reportContent.value);
+        copyFeedback.value = true;
+        setTimeout(() => { copyFeedback.value = false; }, 2000);
+    } catch {
+        copyFeedback.value = false;
+    }
+}
 
 async function generateReport() {
     reportError.value = null;
@@ -91,45 +103,45 @@ const reportHtml = computed(() => {
         <div class="py-6 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <Link
                 :href="dashboard.url()"
-                class="inline-flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900 mb-6"
+                class="inline-flex min-h-[44px] items-center gap-2 text-sm text-muted-foreground transition-colors duration-(--duration-fast) hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-md mb-6"
             >
-                <ArrowLeftIcon class="h-4 w-4" />
+                <ArrowLeftIcon class="h-4 w-4" aria-hidden="true" />
                 Back to Dashboard
             </Link>
 
-            <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-                <div class="p-6 border-b border-gray-100">
+            <div class="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-border">
                     <div class="flex flex-wrap items-center gap-2 mb-2">
                         <StatusBadge :status="task.status" />
                         <span
                             v-if="task.project"
-                            class="text-xs font-medium text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full"
+                            class="text-xs font-medium text-accent-foreground bg-accent px-2.5 py-1 rounded-full"
                         >
                             {{ task.project.name }}
                         </span>
-                        <span class="text-xs text-gray-400">
+                        <span class="text-xs text-muted-foreground">
                             Created {{ task.created_at ? format(new Date(task.created_at), 'PPp') : '' }}
                         </span>
                     </div>
-                    <h1 class="text-xl font-semibold text-gray-900">
+                    <h1 class="text-xl font-semibold text-foreground">
                         {{ task.title }}
                     </h1>
-                    <p v-if="task.description" class="mt-2 text-sm text-gray-600 whitespace-pre-wrap">
+                    <p v-if="task.description" class="mt-2 text-sm text-muted-foreground whitespace-pre-wrap">
                         {{ task.description }}
                     </p>
-                    <div v-if="task.tags?.length" class="flex flex-wrap gap-1 mt-3">
+                    <div v-if="task.tags?.length" class="flex flex-wrap gap-1.5 mt-3">
                         <span
                             v-for="tag in task.tags"
                             :key="tag.id"
-                            class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600"
+                            class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground"
                         >
                             #{{ tag.name }}
                         </span>
                     </div>
                 </div>
 
-                <div v-if="task.subtasks?.length" class="p-6 border-b border-gray-100">
-                    <h2 class="text-sm font-semibold text-gray-900 mb-3">Subtasks</h2>
+                <div v-if="task.subtasks?.length" class="p-6 border-b border-border">
+                    <h2 class="text-sm font-semibold text-foreground mb-3">Subtasks</h2>
                     <ul class="space-y-2">
                         <li
                             v-for="sub in task.subtasks"
@@ -139,7 +151,7 @@ const reportHtml = computed(() => {
                             <StatusBadge :status="sub.status" />
                             <Link
                                 :href="`/tasks/${sub.id}`"
-                                class="text-sm font-medium text-blue-600 hover:text-blue-800"
+                                class="text-sm font-medium text-brand hover:underline focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded"
                             >
                                 {{ sub.title }}
                             </Link>
@@ -147,52 +159,72 @@ const reportHtml = computed(() => {
                     </ul>
                 </div>
 
-                <div class="p-6 border-b border-gray-100">
-                    <h2 class="text-sm font-semibold text-gray-900 mb-3">History</h2>
-                    <ul v-if="orderedUpdates.length" class="space-y-4">
+                <div class="p-6 border-b border-border">
+                    <h2 class="text-sm font-semibold text-foreground mb-4">History</h2>
+                    <ul v-if="orderedUpdates.length" class="relative space-y-0">
                         <li
-                            v-for="update in orderedUpdates"
+                            v-for="(update, index) in orderedUpdates"
                             :key="update.id"
-                            class="border-l-2 border-gray-200 pl-4"
+                            class="relative flex gap-4 pb-6 last:pb-0"
                         >
-                            <div class="text-xs text-gray-500">
-                                {{ update.created_at ? format(new Date(update.created_at), 'PPp') : '' }}
+                            <div
+                                v-if="index < orderedUpdates.length - 1"
+                                class="absolute left-[7px] top-5 bottom-0 w-px bg-border"
+                                aria-hidden="true"
+                            />
+                            <div class="relative z-0 flex h-4 w-4 shrink-0 rounded-full border-2 border-brand bg-card mt-0.5" aria-hidden="true" />
+                            <div class="min-w-0 flex-1 pt-0">
+                                <div class="text-xs text-muted-foreground">
+                                    {{ update.created_at ? format(new Date(update.created_at), 'PPp') : '' }}
+                                </div>
+                                <div class="mt-0.5 text-sm font-medium text-foreground">
+                                    {{ update.previous_status }} → {{ update.new_status }}
+                                </div>
+                                <p v-if="update.note" class="mt-1 text-sm text-muted-foreground">
+                                    {{ update.note }}
+                                </p>
+                                <p v-if="update.root_cause" class="mt-1 text-sm text-muted-foreground">
+                                    <span class="font-medium text-foreground">Root cause:</span> {{ update.root_cause }}
+                                </p>
+                                <p v-if="update.resolution_summary" class="mt-1 text-sm text-muted-foreground">
+                                    <span class="font-medium text-foreground">Resolution:</span> {{ update.resolution_summary }}
+                                </p>
                             </div>
-                            <div class="text-sm font-medium text-gray-700">
-                                {{ update.previous_status }} → {{ update.new_status }}
-                            </div>
-                            <p v-if="update.note" class="text-sm text-gray-600 mt-1">
-                                {{ update.note }}
-                            </p>
-                            <p v-if="update.root_cause" class="text-sm text-gray-600 mt-1">
-                                <span class="font-medium">Root cause:</span> {{ update.root_cause }}
-                            </p>
-                            <p v-if="update.resolution_summary" class="text-sm text-gray-600 mt-1">
-                                <span class="font-medium">Resolution:</span> {{ update.resolution_summary }}
-                            </p>
                         </li>
                     </ul>
-                    <p v-else class="text-sm text-gray-500">No updates yet.</p>
+                    <p v-else class="text-sm text-muted-foreground">No updates yet.</p>
                 </div>
 
                 <div class="p-6">
                     <button
                         type="button"
-                        class="inline-flex items-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                        class="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground shadow-sm transition-colors duration-(--duration-normal) hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
                         :disabled="reportLoading"
                         @click="generateReport"
                     >
-                        <DocumentTextIcon class="h-4 w-4" />
+                        <DocumentTextIcon class="h-4 w-4" aria-hidden="true" />
                         {{ reportLoading ? 'Generating…' : 'Generate report for this task' }}
                     </button>
-                    <p v-if="reportError" class="mt-2 text-sm text-red-600">
+                    <p v-if="reportError" class="mt-2 text-sm text-destructive">
                         {{ reportError }}
                     </p>
-                    <div
-                        v-if="reportContent"
-                        class="mt-6 p-4 bg-gray-50 rounded-lg prose prose-sm max-w-none"
-                        v-html="reportHtml"
-                    />
+                    <div v-if="reportContent" class="mt-6 rounded-lg border border-border bg-muted/30 overflow-hidden">
+                        <div class="flex items-center justify-end gap-2 border-b border-border bg-muted/50 px-4 py-2">
+                            <button
+                                type="button"
+                                class="inline-flex min-h-[36px] items-center gap-2 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-sm transition-colors duration-(--duration-fast) hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                                @click="copyReportToClipboard"
+                                :aria-label="copyFeedback ? 'Copied' : 'Copy report'"
+                            >
+                                <ClipboardDocumentIcon class="h-4 w-4" aria-hidden="true" />
+                                {{ copyFeedback ? 'Copied' : 'Copy' }}
+                            </button>
+                        </div>
+                        <div
+                            class="p-4 prose prose-sm max-w-none prose-headings:text-foreground prose-p:text-card-foreground prose-a:text-brand prose-a:no-underline hover:prose-a:underline"
+                            v-html="reportHtml"
+                        />
+                    </div>
                 </div>
             </div>
         </div>
